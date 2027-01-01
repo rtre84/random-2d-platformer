@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAudio } from '../lib/stores/useAudio';
 import { usePlatformer } from '../lib/stores/usePlatformer';
+import { assetUrl } from '../lib/assetUrl';
 
 export function SoundManager() {
   const { 
@@ -17,18 +18,18 @@ export function SoundManager() {
     const loadAudio = async () => {
       try {
         // Load background music
-        const bgMusic = new Audio('/sounds/background.mp3');
+        const bgMusic = new Audio(assetUrl('/sounds/background.mp3'));
         bgMusic.loop = true;
         bgMusic.volume = 0.3;
         setBackgroundMusic(bgMusic);
 
         // Load hit sound
-        const hitSound = new Audio('/sounds/hit.mp3');
+        const hitSound = new Audio(assetUrl('/sounds/hit.mp3'));
         hitSound.volume = 0.5;
         setHitSound(hitSound);
 
         // Load success sound  
-        const successSound = new Audio('/sounds/success.mp3');
+        const successSound = new Audio(assetUrl('/sounds/success.mp3'));
         successSound.volume = 0.7;
         setSuccessSound(successSound);
 
@@ -44,7 +45,7 @@ export function SoundManager() {
   // Handle background music based on game state and mute status
   useEffect(() => {
     const handleBackgroundMusic = async () => {
-      const bgMusic = document.querySelector('audio[src="/sounds/background.mp3"]') as HTMLAudioElement;
+      const bgMusic = document.querySelector(`audio[src="${assetUrl('/sounds/background.mp3')}"]`) as HTMLAudioElement;
       
       if (bgMusic) {
         if (gameState === 'playing' && !isMuted) {

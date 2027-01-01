@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
+import { assetUrl } from '../lib/assetUrl';
 
 interface SimplePlatformProps {
   position: { x: number; y: number; z: number };
@@ -15,7 +16,7 @@ export function SimplePlatform({
   texture
 }: SimplePlatformProps) {
   // Load texture if provided
-  const textureMap = texture ? useTexture(texture) : null;
+  const textureMap = texture ? useTexture(assetUrl(texture)) : null;
 
   return (
     <mesh

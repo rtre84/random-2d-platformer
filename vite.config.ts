@@ -9,6 +9,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 export default defineConfig({
+  // "/" for local dev and the Express server. The GitHub Pages workflow sets
+  // VITE_BASE_PATH=/random-2d-platformer/ because Pages serves the site there.
+  base: process.env.VITE_BASE_PATH || "/",
   plugins: [
     react(),
     runtimeErrorOverlay(),
