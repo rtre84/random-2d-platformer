@@ -4,6 +4,8 @@ A complete React-based 2D platformer game built with Three.js and React Three Fi
 
 ![Game Preview](./misc_assets/gameplay.png)
 
+**Play it in your browser:** https://rtre84.github.io/random-2d-platformer/
+
 ## 🎮 Features
 
 - **Player Movement**: Smooth WASD/arrow key controls with physics-based movement
@@ -135,6 +137,26 @@ Place audio files in `client/public/sounds/`:
 The game handles missing audio files gracefully.
 
 ## 🚀 Deployment
+
+### GitHub Pages
+
+The game is fully client-side, so it deploys as a static site. The
+[`Deploy to GitHub Pages`](.github/workflows/deploy-pages.yml) workflow runs the
+tests, builds the client with `VITE_BASE_PATH=/random-2d-platformer/` and
+publishes `dist/public` on every push to `main`. Pull requests run the tests and
+the build but don't deploy.
+
+One-time setup: in the repository's **Settings → Pages**, set **Source** to
+**GitHub Actions**.
+
+To build the same static site locally:
+```bash
+VITE_BASE_PATH=/random-2d-platformer/ npx vite build   # output in dist/public
+```
+
+Files in `client/public` that the code loads by path (sprites, textures, sounds)
+go through `assetUrl()` in `client/src/lib/assetUrl.ts`, which adds the base
+path. Use it for any new file you load by a string path.
 
 ### Replit Deployment
 

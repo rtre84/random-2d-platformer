@@ -7,6 +7,7 @@ import { Controls } from '../BoilerplateApp';
 import * as THREE from 'three';
 import { getAnimationState, calculateFrameIndex, calculateUVOffset, getFacingDirection } from '../lib/spriteAnimation';
 import { SPRITE_SHEETS, AnimationState } from '../data/spriteConfig';
+import { assetUrl } from '../lib/assetUrl';
 
 const PLAYER_SIZE = { width: 1, height: 1.5, depth: 1 };
 
@@ -44,11 +45,11 @@ export function SimplePlayer() {
 
   // Load all sprite sheet textures
   const spriteTextures = {
-    idle: useTexture('/sprites/player-idle.png'),
-    run: useTexture('/sprites/player-run.png'),
-    jump: useTexture('/sprites/player-jump.png'),
-    fall: useTexture('/sprites/player-fall.png'),
-    dash: useTexture('/sprites/player-dash.png')
+    idle: useTexture(assetUrl('/sprites/player-idle.png')),
+    run: useTexture(assetUrl('/sprites/player-run.png')),
+    jump: useTexture(assetUrl('/sprites/player-jump.png')),
+    fall: useTexture(assetUrl('/sprites/player-fall.png')),
+    dash: useTexture(assetUrl('/sprites/player-dash.png'))
   };
 
   // Set texture filtering for pixel art (crisp pixels, no blur)
