@@ -14,9 +14,9 @@
  * The only mock is drei's useTexture, because image files can't load in a test
  * environment. It hands back real THREE.Texture objects.
  *
- * Each bug test is written as the behaviour the game should have, and marked
- * `it.fails` because it reproduces the bug today. When a bug is fixed, its test
- * will start "failing" (because it passes); switch it to `it` at that point.
+ * Each test is written as the behaviour the game should have. They were
+ * expected failures (it.fails) until the bugs were fixed; they now guard
+ * against the bugs coming back.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
@@ -138,7 +138,7 @@ afterEach(async () => {
   renderer = null;
 });
 
-describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
+describe('SimpleGame scene: four fixed gameplay bugs, checked in play', () => {
   describe('bug 1: coyote time never starts', () => {
     // Level 1's floor has walls at both ends, so this uses a test arena inside
     // the real scene: one 10-wide ledge (x from -5 to 5, top at 0.5) with open
@@ -149,7 +149,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
     const LEDGE = { position: { x: 0, y: 0, z: 0 }, size: { width: 10, height: 1, depth: 2 }, color: '#888888' };
     const LEDGE_RIGHT = 5;
 
-    it.fails('gives a normal, full-strength jump just after running off a ledge', async () => {
+    it('gives a normal, full-strength jump just after running off a ledge', async () => {
       await mountGame();
       await loadArena({ platforms: [LEDGE], playerPosition: { x: 0, y: 0.5 + PLAYER_HALF.height + 0.01, z: 0 } });
       await frames(30);
@@ -176,7 +176,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
       await press('Space');
       await frames(1);
 
-      // Today this is the double-jump branch: 11 - 0.42 upward and +5 points.
+      // Before the fix this was the double-jump branch: 11 - 0.42 upward and +5 points.
       expect(game().playerVelocity.y).toBeCloseTo(PHYSICS_CONSTANTS.JUMP_FORCE + GRAVITY_STEP, 5);
       expect(game().score).toBe(1);
     });
@@ -186,7 +186,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
     // Landing puts the player 0.01 above the floor, but one frame of gravity only
     // moves them ~0.007, so on the next frame there is no overlap and the player
     // is reported airborne. The frame after, they overlap again and are grounded.
-    it.fails('keeps the player grounded on every frame while standing still on level 1', async () => {
+    it('keeps the player grounded on every frame while standing still on level 1', async () => {
       await mountGame();
       await landOnLevel1Floor();
 
@@ -197,13 +197,13 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
         // The player visibly stays on the floor the whole time.
         expect(game().playerPosition.y).toBeCloseTo(LEVEL1_STAND_Y, 1);
       }
-      // Today this is 30 of 60, alternating.
+      // Before the fix this was 30 of 60, alternating.
       expect(grounded.filter(Boolean).length).toBe(60);
     });
 
     // The consequence in play: a jump pressed on one of the "airborne" frames
     // takes the double-jump branch while the player is standing on the floor.
-    it.fails('gives a full-strength ground jump whichever frame jump is pressed on', async () => {
+    it('gives a full-strength ground jump whichever frame jump is pressed on', async () => {
       const results: { vy: number; score: number }[] = [];
       for (const extraFrames of [0, 1]) {
         useGame.setState(initialStore, true);
@@ -231,7 +231,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
     // so normal movement runs after the dash sets its speed and clamps it to 15.
     // On later frames the dash just keeps the velocity it has, so the whole dash
     // runs at 15.
-    it.fails('moves at DASH_SPEED on the first frame of a dash to the right', async () => {
+    it('moves at DASH_SPEED on the first frame of a dash to the right', async () => {
       await mountGame();
       await landOnLevel1Floor();
 
@@ -240,11 +240,11 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
       await frames(1);
 
       expect(game().isDashing).toBe(true);
-      // Today this is 15 (PHYSICS_CONSTANTS.MAX_MOVE_SPEED).
+      // Before the fix this was 15 (PHYSICS_CONSTANTS.MAX_MOVE_SPEED).
       expect(game().playerVelocity.x).toBe(ADVANCED_MOVEMENT_CONSTANTS.DASH_SPEED);
     });
 
-    it.fails('covers DASH_SPEED x DASH_DURATION in one dash with a direction held', async () => {
+    it('covers DASH_SPEED x DASH_DURATION in one dash with a direction held', async () => {
       await mountGame();
       await landOnLevel1Floor();
 
@@ -255,7 +255,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
       await frames(dashFrames);
       const travelled = game().playerPosition.x - startX;
 
-      // Expected 25 x 0.15 = 3.75. Today the player covers 15 x 0.15 = 2.25.
+      // Expected 25 x 0.15 = 3.75. Before the fix the player covered 15 x 0.15 = 2.25.
       expect(travelled).toBeGreaterThanOrEqual(
         ADVANCED_MOVEMENT_CONSTANTS.DASH_SPEED * ADVANCED_MOVEMENT_CONSTANTS.DASH_DURATION - 0.01
       );
@@ -308,7 +308,7 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
       return { outcome, speedAtContact };
     }
 
-    it.fails('stomps the enemy from every drop height at max fall speed', async () => {
+    it('stomps the enemy from every drop height at max fall speed', async () => {
       const outcomes: { startY: number; outcome: string; speedAtContact: number }[] = [];
       // Sweep one frame's worth of fall distance (20/60 = 0.333) in 0.01 steps.
       for (let i = 0; i < 34; i++) {
@@ -320,8 +320,8 @@ describe('SimpleGame scene: suspected bugs, reproduced in play', () => {
         expect(o.outcome).not.toBe('none');
       }
       const hits = outcomes.filter(o => o.outcome === 'hit');
-      // Today a few drop heights land 0.30 to 0.33 into the enemy, count as a hit
-      // and cost 1 health instead of killing the enemy.
+      // Before the fix, 5 of these drop heights landed 0.30 to 0.33 into the enemy,
+      // counted as a hit and cost 1 health instead of killing the enemy.
       expect(hits).toEqual([]);
     });
 

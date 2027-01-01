@@ -123,11 +123,8 @@ export function SimplePlayer() {
 
     // ===== PHASE 1: UPDATE TIMERS =====
 
-    // Update coyote time
-    if (!isGrounded && wasGroundedLastFrameRef.current) {
-      // Just left ground, start coyote time
-      coyoteTimeRef.current = ADVANCED_MOVEMENT_CONSTANTS.COYOTE_TIME;
-    } else if (!isGrounded) {
+    // Update coyote time (it is started in phase 8, when the player leaves the ground)
+    if (!isGrounded) {
       // In air, decrement coyote time
       coyoteTimeRef.current = Math.max(0, coyoteTimeRef.current - delta);
     } else {
@@ -140,6 +137,10 @@ export function SimplePlayer() {
 
     // Update dash cooldown
     decrementDashCooldown(delta);
+
+    // `isDashing` from the store is last frame's value; this tracks a dash that
+    // starts this frame too, so the rest of the frame treats it as dashing.
+    let dashing = isDashing;
 
     // Update dash timer if dashing
     if (isDashing) {
@@ -163,6 +164,7 @@ export function SimplePlayer() {
 
       // Initiate dash
       setDashState(true, dashDir);
+      dashing = true;
       setDashCooldown(ADVANCED_MOVEMENT_CONSTANTS.DASH_COOLDOWN);
       dashTimerRef.current = ADVANCED_MOVEMENT_CONSTANTS.DASH_DURATION;
 
@@ -175,7 +177,7 @@ export function SimplePlayer() {
 
     // ===== PHASE 3: HORIZONTAL MOVEMENT =====
 
-    if (!isDashing) {
+    if (!dashing) {
       // Only allow manual movement when not dashing
       if (controls.left) {
         newVelocity.x = Math.max(
@@ -251,7 +253,7 @@ export function SimplePlayer() {
     // ===== PHASE 6: GRAVITY & FALL SPEED =====
 
     // Apply gravity (unless dashing)
-    if (!isDashing) {
+    if (!dashing) {
       newVelocity.y += PHYSICS_CONSTANTS.GRAVITY * delta;
     }
 
@@ -298,6 +300,11 @@ export function SimplePlayer() {
       resetJumps();
     }
 
+    // Just left the ground without jumping (walked off a ledge): start coyote time
+    if (!nowGrounded && wasGroundedLastFrameRef.current && newVelocity.y <= 0) {
+      coyoteTimeRef.current = ADVANCED_MOVEMENT_CONSTANTS.COYOTE_TIME;
+    }
+
     // Store grounded state for next frame
     wasGroundedLastFrameRef.current = nowGrounded;
 
@@ -320,7 +327,8 @@ export function SimplePlayer() {
         PLAYER_SIZE,
         newVelocity,
         enemy.position,
-        enemy.size
+        enemy.size,
+        delta
       );
 
       if (collision.type === 'stomp') {
