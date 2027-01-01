@@ -79,9 +79,8 @@ function step(frames = 1, dt = DT) {
   }
 }
 
-// Standing still, the player is only grounded on every other frame (see the
-// skipped test below), so tests that need a ground jump first step to a
-// grounded frame.
+// Steps until the grounded flag is set (the first frame after setup may still
+// be the landing).
 function untilGrounded(maxFrames = 5) {
   for (let i = 0; i < maxFrames && !useGame.getState().isGrounded; i++) step(1);
   expect(useGame.getState().isGrounded).toBe(true);
@@ -204,13 +203,13 @@ describe('SimplePlayer frame update', () => {
       expect(state().jumpsRemaining).toBe(2);
     });
 
-    // Suspected bug: landing pushes the player 0.01 above the platform, and one
+    // Regression test for a fixed bug: landing pushes the player 0.01 above the platform, and one
     // frame of gravity only moves them ~0.007, so the next frame finds no overlap
     // and reports the player as airborne. Standing still, isGrounded flips every
     // frame. On the "airborne" frames a jump press takes the double-jump branch
     // (force 11 and +5 points instead of 12 and +1), and the sprite can flicker
     // between idle and fall.
-    it.skip('stays grounded on every frame while standing still', () => {
+    it('stays grounded on every frame while standing still', () => {
       setup();
       for (let i = 0; i < 10; i++) {
         step(1);
@@ -418,12 +417,12 @@ describe('SimplePlayer frame update', () => {
       expect(held).toBeGreaterThan(tapped + 1);
     });
 
-    // Suspected bug: coyote time never starts. It is triggered by
+    // Regression test for a fixed bug: coyote time never starts. It is triggered by
     // `!isGrounded && wasGroundedLastFrameRef.current`, but both values are
     // written from the same collision result at the end of the previous frame,
     // so they are always equal. After walking off a ledge the player gets the
     // double-jump branch instead (11 force, +5 points) rather than a normal jump.
-    it.skip('gives a full-strength jump just after walking off a ledge (coyote time)', () => {
+    it('gives a full-strength jump just after walking off a ledge (coyote time)', () => {
       setup();
       untilGrounded();
       act(() => useGame.setState({ platforms: [] })); // ground disappears under the player
@@ -502,12 +501,12 @@ describe('SimplePlayer frame update', () => {
       expect(state().score).toBe(10);
     });
 
-    // Suspected bug: on the frame a dash starts, `isDashing` is still false in
+    // Regression test for a fixed bug: on the frame a dash starts, `isDashing` is still false in
     // the render closure, so normal movement runs after the dash sets its speed.
     // With a direction held the dash is clamped to MAX_MOVE_SPEED (15), and with
     // no direction friction cuts it to 21.25, instead of DASH_SPEED (25).
     // Gravity is also applied on that first frame.
-    it.skip('moves at DASH_SPEED on the first dash frame when a direction is held', () => {
+    it('moves at DASH_SPEED on the first dash frame when a direction is held', () => {
       setup();
       harness.controls.right = true;
       harness.controls.dash = true;

@@ -114,6 +114,27 @@ export function checkCollisions(
     }
   }
 
+  // Resting contact: landing leaves a 0.01 gap above the platform, and one frame
+  // of gravity moves less than that, so the frame after a landing finds no
+  // overlap. Treat a body that is falling or still, and sitting within a small
+  // distance of a platform top it horizontally overlaps, as standing on it, and
+  // put it back where a landing would.
+  if (!isGrounded && newVelocity.y <= 0) {
+    const bottom = newPosition.y - playerHalfHeight;
+    for (const platform of platforms) {
+      const platformTop = platform.position.y + platform.size.height / 2;
+      const gap = bottom - platformTop;
+      const overlapsX = Math.abs(newPosition.x - platform.position.x) < playerHalfWidth + platform.size.width / 2;
+      const overlapsZ = Math.abs(newPosition.z - platform.position.z) < playerHalfDepth + platform.size.depth / 2;
+      if (overlapsX && overlapsZ && gap >= 0 && gap <= GROUND_CONTACT_TOLERANCE) {
+        newPosition.y = platformTop + playerHalfHeight + 0.01;
+        newVelocity.y = 0;
+        isGrounded = true;
+        break;
+      }
+    }
+  }
+
   return {
     position: newPosition,
     velocity: newVelocity,
@@ -122,6 +143,10 @@ export function checkCollisions(
     isWalledRight
   };
 }
+
+// How far above a platform top still counts as standing on it (covers the
+// 0.01 separation that collision resolution leaves).
+const GROUND_CONTACT_TOLERANCE = 0.02;
 
 // Check if player is standing on ground or platform
 export function checkGrounded(
@@ -207,7 +232,8 @@ export function checkEnemyPlayerCollision(
   playerSize: Size,
   playerVelocity: Position,
   enemyPosition: Position,
-  enemySize: Size
+  enemySize: Size,
+  delta: number = 1 / 60
 ): EnemyPlayerCollisionResult {
   // First check if they're colliding at all
   if (!checkAABBCollision(playerPosition, playerSize, enemyPosition, enemySize)) {
@@ -223,10 +249,15 @@ export function checkEnemyPlayerCollision(
   // Calculate vertical overlap
   const verticalDifference = playerBottom - enemyTop;
 
+  // How far the player fell this frame. The stomp window is measured from where
+  // the player's feet were at the start of the frame, so a fast fall can't step
+  // past it in one frame.
+  const fallThisFrame = Math.max(0, -playerVelocity.y * delta);
+
   // Player is falling and lands on top of enemy
   const isStomp =
     playerVelocity.y < ENEMY_CONSTANTS.STOMP_VELOCITY_THRESHOLD && // Falling fast enough
-    verticalDifference > -0.3 && verticalDifference < 0.1; // Close to top
+    verticalDifference + fallThisFrame > -0.3 && verticalDifference < 0.1; // Close to top
 
   if (isStomp) {
     return { type: 'stomp' };

@@ -111,8 +111,7 @@ describe('SimpleEnemy frame update', () => {
     const e = enemyState()!;
     expect(e.velocity.x).toBe(ENEMY_CONSTANTS.PATROL_SPEED);
     expect(e.position.x).toBeCloseTo(ENEMY_CONSTANTS.PATROL_SPEED * DT);
-    // Enemies share the player's every-other-frame grounding (see the skipped
-    // test in SimplePlayer.mechanics), so allow for the small dip.
+    // Enemies use the same resting-contact check as the player, so they stay on the ground.
     expect(e.position.y).toBeGreaterThan(ON_GROUND_Y - 0.01);
     step(1);
     expect(enemyState()!.position.y).toBeCloseTo(ON_GROUND_Y);

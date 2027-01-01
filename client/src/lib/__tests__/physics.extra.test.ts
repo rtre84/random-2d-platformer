@@ -54,9 +54,22 @@ describe('Physics (additional coverage)', () => {
       expect(result.position.x).toBeCloseTo(3 - 0.5 - 0.5 - 0.01);
     });
 
-    it('leaves the player untouched when just touching (no overlap)', () => {
+    it('treats a falling player just touching the top (no overlap) as standing on it', () => {
       const result = checkCollisions({ x: 0, y: 1.25, z: 0 }, PLAYER, [ground], { x: 0, y: -1, z: 0 });
-      expect(result.position.y).toBe(1.25);
+      expect(result.position.y).toBeCloseTo(1.26);
+      expect(result.velocity.y).toBe(0);
+      expect(result.isGrounded).toBe(true);
+    });
+
+    it('does not ground a rising player just above the top', () => {
+      const result = checkCollisions({ x: 0, y: 1.255, z: 0 }, PLAYER, [ground], { x: 0, y: 5, z: 0 });
+      expect(result.position.y).toBe(1.255);
+      expect(result.isGrounded).toBe(false);
+    });
+
+    it('does not ground a player more than 0.02 above the top', () => {
+      const result = checkCollisions({ x: 0, y: 1.28, z: 0 }, PLAYER, [ground], { x: 0, y: -1, z: 0 });
+      expect(result.position.y).toBe(1.28);
       expect(result.isGrounded).toBe(false);
     });
 
@@ -108,10 +121,10 @@ describe('Physics (additional coverage)', () => {
       expect(result.type).toBe('none');
     });
 
-    // Suspected bug: the stomp window only reaches 0.3 below the enemy's top, but a
+    // Regression test for a fixed bug: the stomp window only reaches 0.3 below the enemy's top, but a
     // player at max fall speed moves 20/60 ≈ 0.33 per frame at 60fps (0.67 at 30fps).
     // So a clean landing can skip the window and count as a hit on the player instead.
-    it.skip('counts a max-speed landing as a stomp even if it lands 0.32 into the enemy', () => {
+    it('counts a max-speed landing as a stomp even if it lands 0.32 into the enemy', () => {
       const playerPos = { x: 0, y: 2.4 + 0.75 - 0.32, z: 0 };
       const result = checkEnemyPlayerCollision(playerPos, PLAYER, { x: 0, y: PHYSICS_CONSTANTS.MAX_FALL_SPEED, z: 0 }, enemyPos, ENEMY);
       expect(result.type).toBe('stomp');
