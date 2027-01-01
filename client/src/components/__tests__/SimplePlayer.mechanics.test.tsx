@@ -16,6 +16,7 @@ import { useGame } from '../../lib/stores/useGame';
 const harness = vi.hoisted(() => ({
   frame: null as null | ((state: unknown, delta: number) => void),
   restart: null as null | ((pressed: boolean) => void),
+  restartSelector: null as null | ((controls: Record<string, boolean>) => boolean),
   controls: { left: false, right: false, jump: false, restart: false, dash: false }
 }));
 
@@ -40,7 +41,8 @@ vi.mock('@react-three/drei', () => {
       return textures.get(url);
     },
     useKeyboardControls: () => [
-      (_selector: unknown, cb: (pressed: boolean) => void) => {
+      (selector: (controls: Record<string, boolean>) => boolean, cb: (pressed: boolean) => void) => {
+        harness.restartSelector = selector;
         harness.restart = cb;
         return () => {};
       },
@@ -146,6 +148,7 @@ describe('SimplePlayer frame update', () => {
   beforeEach(() => {
     harness.frame = null;
     harness.restart = null;
+    harness.restartSelector = null;
     harness.controls = { left: false, right: false, jump: false, restart: false, dash: false };
     vi.spyOn(console, 'error').mockImplementation(() => {}); // <mesh> etc. are unknown to react-dom
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -171,6 +174,12 @@ describe('SimplePlayer frame update', () => {
       act(() => harness.restart!(true));
       expect(state().playerHealth).toBe(3);
       expect(state().playerPosition).toEqual({ x: 0, y: -3, z: 0 });
+    });
+
+    it('subscribes to the restart control only', () => {
+      setup();
+      expect(harness.restartSelector!({ restart: true, jump: false })).toBe(true);
+      expect(harness.restartSelector!({ restart: false, jump: true })).toBe(false);
     });
 
     it('ignores the restart key being released', () => {
@@ -445,6 +454,15 @@ describe('SimplePlayer frame update', () => {
       step(1);
       expect(state().dashDirection).toBe(-1);
       expect(state().playerVelocity.x).toBeLessThan(0);
+    });
+
+    it('dashes right when right is held, even while moving left', () => {
+      setup({ playerVelocity: { x: -5, y: 0, z: 0 } }, { settle: false });
+      harness.controls.right = true;
+      harness.controls.dash = true;
+      step(1);
+      expect(state().dashDirection).toBe(1);
+      expect(state().playerVelocity.x).toBeGreaterThan(0);
     });
 
     it('dashes toward the current movement direction when no key is held', () => {

@@ -101,6 +101,17 @@ describe('Audio Store', () => {
       expect(audio.play).toHaveBeenCalledTimes(1);
     });
 
+    it('swallows a rejected play() (autoplay blocked)', async () => {
+      const audio = fakeAudio();
+      audio.play.mockRejectedValue(new Error('blocked'));
+      useAudio.getState().setSuccessSound(audio as unknown as HTMLAudioElement);
+      useAudio.setState({ isMuted: false });
+      useAudio.getState().playSuccess();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(console.log).toHaveBeenCalledWith('Success sound play prevented:', expect.any(Error));
+    });
+
     it('does nothing when no success sound is loaded', () => {
       useAudio.setState({ isMuted: false });
       expect(() => useAudio.getState().playSuccess()).not.toThrow();
